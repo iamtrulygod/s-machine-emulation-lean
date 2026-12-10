@@ -8,8 +8,16 @@ It is not affiliated with or endorsed by the authors. Main result of the paper: 
 
 ## Status
 
-Started 9 December 2026. Nothing is formalized yet. As of that date we found no formalization of this paper,
+Started 9 December 2026. As of that date we found no formalization of this paper,
 in Lean or any other proof assistant (GitHub code and repository search, web search, the Hexagon preprint server).
+
+Done (`SMachineEmulation/SMachine/`): S-machines as in Section 2 of arXiv:2509.17841 (hardware, admissible words,
+rules with domains and locked sectors, computations, reduced computations, recognizing machines, language, time and
+space, "S recognizes L", the growth preorders), the groups M(S), M_Ω(S), G(S), G_Ω(S) as presented groups, and the
+first general lemmas (inverse and reduced computations, locked sectors, Lemma 2.3 (a)–(d) of arXiv:2509.17841 for
+rules acting on the left, bases of non-cyclic machines, finiteness for the time function, and Lemma 8.2 of
+arXiv:2509.17841: accepted configurations are trivial in G(S)). `notes/DEFINITIONS.md` lists every definition with
+its source and the differences between the three papers' conventions. Not yet: the theorem of this paper itself.
 
 ## Plan
 

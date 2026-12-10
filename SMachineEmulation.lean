@@ -3,6 +3,15 @@ Copyright (c) 2026 iamtrulygod. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: iamtrulygod
 -/
+import SMachineEmulation.SMachine.Hardware
+import SMachineEmulation.SMachine.Rule
+import SMachineEmulation.SMachine.Defs
+import SMachineEmulation.SMachine.Basic
+import SMachineEmulation.SMachine.OneSector
+import SMachineEmulation.SMachine.Bases
+import SMachineEmulation.SMachine.Time
+import SMachineEmulation.SMachine.Group
+
 /-!
 # Quasilinear Emulation of Turing Machines by S-machines
 
