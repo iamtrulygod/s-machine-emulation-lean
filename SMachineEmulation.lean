@@ -20,6 +20,15 @@ import SMachineEmulation.SMachine.Primitive
 import SMachineEmulation.SMachine.PrimitiveStd
 import SMachineEmulation.SMachine.PrimitiveLR
 import SMachineEmulation.SMachine.PrimitiveTurn
+import SMachineEmulation.SGraph.SMachine
+import SMachineEmulation.SGraph.Complexity
+import SMachineEmulation.SGraph.Defs
+import SMachineEmulation.SGraph.Fragment
+import SMachineEmulation.SGraph.Correspondence
+import SMachineEmulation.SGraph.Correspondence2
+import SMachineEmulation.TM.Defs
+import SMachineEmulation.TM.Theorem11
+import SMachineEmulation.Relation.Basic
 
 /-!
 # Quasilinear Emulation of Turing Machines by S-machines

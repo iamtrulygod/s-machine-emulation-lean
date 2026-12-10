@@ -13,6 +13,10 @@ Sources (cited by arXiv number):
 Where the papers differ, the Lean definitions follow 2509; the differences are listed after the table. All Lean names
 are in the namespace `SMachineEmulation`. Files are under `SMachineEmulation/SMachine/`.
 
+The S-machines of 2304 itself (Definition 3.1), its Turing machines, Theorem 1.1, S-graphs and relations are a separate
+track under `SMachineEmulation/TM/`, `SMachineEmulation/SGraph/` and `SMachineEmulation/Relation/`, documented in
+`notes/CW23.md`.
+
 ## Table
 
 | Concept | Paper and place | Lean name (file) | Choices and notes |

@@ -28,14 +28,26 @@ false as printed; Lean proves the corrected statement and a counterexample (`not
 and the hypotheses read or added. Not yet: the groups of the normalized machine of Lemma 2.1, and the theorem of this
 paper itself.
 
+Second track, the paper itself (started 10 December 2026; `notes/CW23.md`): the multi-tape non-deterministic Turing
+machines of Section 13.1 with time and space (`SMachineEmulation/TM/`); the S-machines of Definition 3.1 and the
+recognizing machines and complexity of Definitions 9.1–9.2 (`SGraph/SMachine.lean`, `SGraph/Complexity.lean`); the
+statement of Theorem 1.1 as a definition `Theorem_1_1 : Prop`, with no proof, and the variant `Theorem_1_1_lin` that
+the proof in Section 15 gives (`TM/Theorem11.lean`); Section 3 (S-graphs, fragments, Theorem 3.4) and Section 4
+(relations, Lemma 4.1) with proofs (`SGraph/`, `Relation/`). Four claims are false as printed and are proved in
+corrected form with counterexamples: the uniqueness in Theorem 3.4(a)(ii), Theorem 3.4(b)(i) and (c) (they hold for
+S-graphs whose guarded indices have trivial right transformation, which includes every `G(S)`), and the formula for the
+rst-closure in Section 4. The S-machines of this paper and of arXiv:2509.17841 are different models; no conversion
+between them is formalized.
+
 ## Plan
 
 1. S-machines as in the paper (hardware: sectors, state letters, tape letters; rules with parts and locks; computations,
    language, time and space), and the basic lemmas used throughout (the paper's Sections 2–3). This layer is meant to be
    shared: `burnside-dehn-lean` and `dehn-embedding-lean` import it.
 2. S-graphs and the construction (the paper's later sections).
-3. Theorem 1.1, stated for the multi-tape non-deterministic Turing machines of a Lean library (to be chosen: the
-   machines of Mathlib or of cslib), with time and space in the paper's sense.
+3. Theorem 1.1, stated for the multi-tape non-deterministic Turing machines of Section 13.1, with time and space in
+   the paper's sense. Neither Mathlib's nor cslib's machines are this model, so they are defined here (done as a
+   statement; the proof is not formalized).
 
 Used by: `dehn-embedding-lean` (hypothesis (3) of Theorem 1.2 there, via Section 14 of that paper).
 
