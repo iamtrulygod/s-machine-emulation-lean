@@ -11,6 +11,11 @@ import SMachineEmulation.SMachine.OneSector
 import SMachineEmulation.SMachine.Bases
 import SMachineEmulation.SMachine.Time
 import SMachineEmulation.SMachine.Group
+import SMachineEmulation.SMachine.TwoSided
+import SMachineEmulation.SMachine.Turn
+import SMachineEmulation.SMachine.Spell
+import SMachineEmulation.SMachine.Normalize
+import SMachineEmulation.SMachine.CyclicPerm
 
 /-!
 # Quasilinear Emulation of Turing Machines by S-machines

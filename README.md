@@ -14,10 +14,15 @@ in Lean or any other proof assistant (GitHub code and repository search, web sea
 Done (`SMachineEmulation/SMachine/`): S-machines as in Section 2 of arXiv:2509.17841 (hardware, admissible words,
 rules with domains and locked sectors, computations, reduced computations, recognizing machines, language, time and
 space, "S recognizes L", the growth preorders), the groups M(S), M_Ω(S), G(S), G_Ω(S) as presented groups, and the
-first general lemmas (inverse and reduced computations, locked sectors, Lemma 2.3 (a)–(d) of arXiv:2509.17841 for
-rules acting on the left, bases of non-cyclic machines, finiteness for the time function, and Lemma 8.2 of
-arXiv:2509.17841: accepted configurations are trivial in G(S)). `notes/DEFINITIONS.md` lists every definition with
-its source and the differences between the three papers' conventions. Not yet: the theorem of this paper itself.
+general lemmas of Section 2 of arXiv:2509.17841: inverse and reduced computations; locked sectors (Lemma 2.2);
+Lemma 2.1 (every recognizing machine is equivalent to one whose rules multiply each sector by at most one letter on
+each side, with the same language and the time function multiplied by a constant); Lemma 2.3 (a)–(d) for rules acting
+on the left and on the right; Lemmas 2.4 and 2.5; admissible words are reduced as written; cyclic permutations of
+faulty bases, for admissible words and for reduced computations. Also: bases of non-cyclic machines, finiteness for the
+time function, and Lemma 8.2 of arXiv:2509.17841 (accepted configurations are trivial in G(S)).
+`notes/DEFINITIONS.md` lists every definition with its source, the differences between the three papers' conventions,
+and the hypotheses read or added. Not yet: the groups of the normalized machine of Lemma 2.1, the primitive machines of
+Section 2.3, and the theorem of this paper itself.
 
 ## Plan
 

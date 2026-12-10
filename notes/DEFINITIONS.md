@@ -52,6 +52,11 @@ are in the namespace `SMachineEmulation`. Files are under `SMachineEmulation/SMa
 | `(θ,q)`- and `(θ,a)`-relations | 2509 §7.1 | `SMachine.thetaQRel`, `SMachine.thetaARel`, `SMachine.rels` | `q_i θ_{i+1} = θ_i ω_{i,θ} q'_i α_{i+1,θ}` and `θ_i a = a θ_i`, `a ∈ Y_i(θ)` |
 | `M_Ω(S)` | 2509 §7.1 | `SMachine.MGroupΩ` | |
 | hub `W_ac`, `G(S)`, `G_Ω(S)` | 2509 §7.1 | `RecSMachine.hub`, `GGroup`, `GGroupΩ` | |
+| an admissible word as a word over `Q ∪ Y` | 2509 §2.1 | `Word.spell` (Spell) | the letters `q_0^{±1}`, then the reduced form of each tape word followed by the next state letter; `Word.mk_spell`: it spells `Word.toFreeGroup` |
+| equivalent recognizing machines | 2509 §2.1 | in the statement of `RecSMachine.lemma_2_1` (Normalize) | same language and Θ-equivalent time functions (`GrowthLE₁` both ways) |
+| rules with `‖α_{i,θ}‖, ‖ω_{i,θ}‖ ≤ 1` | 2509 Lemma 2.1; 2010 Lemma 3.1 | `SMachine.IsNormalized` (Normalize) | also `‖ω_{i,θ}‖ + ‖α_{i+1,θ}‖ ≤ 1` (2010 Lemma 3.1 (3)) |
+| splitting each rule into `K` steps | proof of Lemma 2.1 here | `Schedule`, `Schedule.machine`, `Schedule.recMachine`, `Schedule.canonical` (Normalize) | new state letters `Q ⊕ (R × Fin K × Fin (N+1))`, the same parts, tape alphabet, domains, input sectors, start and end letters |
+| cyclic permutation of a base; an admissible word read around a circle | 2509 §2.1 | `Hardware.cycPerm`, `Word.rot`, `Hardware.CycAdmissible` (CyclicPerm) | `cycPerm B k` is `B_k ⋯ B_s B_1 ⋯ B_k`; `Word.rot W hs x k` glues the positions `0` and `s` of `W`, puts the state letter `x` there, and starts reading at position `k` |
 
 ## Lemmas
 
@@ -67,6 +72,12 @@ are in the namespace `SMachineEmulation`. Files are under `SMachineEmulation/SMa
 | how a rule changes a configuration | 2509 §2.1 | `Rule.apply_config`, `Rule.admits_config_iff` |
 | a locking rule: the locked sector of a θ-admissible word is empty, and the base has no subword `Q_{i-1}Q_{i-1}⁻¹` / `Q_i⁻¹Q_i` through it | 2509 Lemma 2.2; 2010 Lemma 3.2 | `Rule.Admits.w_eq_one_of_locks`, `Rule.Admits.not_turn_of_locks` |
 | one-sector computations, (a)–(d), rules multiplying on the left | 2509 Lemma 2.3; 2010 Lemma 3.3 | `SMachine.ReducedComp.lemma_2_3_left`, `ReducedComp.eq_nil_of_left` (OneSector) |
+| one-sector computations, (a)–(d), rules multiplying on the right | 2509 Lemma 2.3; 2010 Lemma 3.3 | `SMachine.ReducedComp.lemma_2_3_right`, `ReducedComp.eq_nil_of_right` (OneSector) |
+| one-sector computations, rules multiplying on both sides, (a)–(c) | 2509 Lemma 2.4 | `SMachine.ReducedComp.lemma_2_4` (TwoSided) |
+| computations with base `Q_iQ_i⁻¹` or `Q_i⁻¹Q_i`: `‖u_j‖ ≤ max`, history `H₁H₂^ℓH₃` | 2509 Lemma 2.5; 2010 Lemma 3.4 | `SMachine.ReducedComp.lemma_2_5_left`, `ReducedComp.lemma_2_5_right` (Turn) |
+| an admissible word is a reduced word as written, so its length in `F(Q ∪ Y)` is `|W|` | 2509 §2.1 (implicit) | `Hardware.isReduced_spell`, `Hardware.toWord_toFreeGroup`, `Hardware.norm_toFreeGroup` (Spell) |
+| every recognizing machine is equivalent to one with `‖α_{i,θ}‖, ‖ω_{i,θ}‖ ≤ 1` (and `‖ω_{i,θ}‖ + ‖α_{i+1,θ}‖ ≤ 1`), with `TM' = K · TM` | 2509 Lemma 2.1; 2010 Lemma 3.1 | `RecSMachine.lemma_2_1`; for every schedule: `Schedule.comp_lift`, `Schedule.exists_comp_of_comp`, `Schedule.language_eq`, `Schedule.TM_eq`, `Schedule.stepRule_locks_iff` (Normalize) |
+| a cyclic permutation of a faulty base is faulty; it is the base of an admissible word with the same `|W|_a`, and of a reduced computation with the same history and the same `|W_j|_a` | 2509 §2.1 | `Hardware.isFaulty_cycPerm`, `Hardware.exists_cycPerm`, `SMachine.ReducedComp.exists_cycPerm` (CyclicPerm) |
 | non-cyclic: a reduced base of an admissible word is monotone; revolving ⇒ unreduced | 2509 §2.1 with §5.9 | `Hardware.monotone_of_isReduced_base`, `Hardware.not_isReduced_of_isRevolving` (Bases) |
 | finitely many input configurations of a-length `≤ n`; `TM_S(W) ≤ TM_S(n)`; `TM_S(W)` is the length of an accepting computation | 2509 §2.1 | `RecSMachine.finite_inputConfigs`, `time_le_TM`, `Accepts.exists_comp_time` (Time) |
 | `W·θ = θ₀⁻¹ W θ₀` in `M(S)` for a θ-admissible configuration, if `θ` locks the `Q_N Q_0`-sector | used in 2509 §7.3 | `SMachine.conj_apply_pos`, `SMachine.conj_apply`, `SMachine.Comp.conj` (Group) |
@@ -119,13 +130,44 @@ are in the namespace `SMachineEmulation`. Files are under `SMachineEmulation/SMa
 14. **Lemma 8.2 of 2509** is proved for any configuration `W` with an accepting computation, in any group presented by
     relators containing those of `M(S)` and the hub. The paper derives it from trapezia (Lemma 7.3); the Lean proof
     uses the identity `W·θ = θ₀⁻¹ W θ₀` directly.
-15. **Lemma 2.3 of 2509** is formalized for rules multiplying on the left; the right-hand version (the paper's
-    "respectively") is not yet formalized. Different rules must use different letters of `X_i ⊆ Y_i ∪ Y_i⁻¹` with
-    `X_i ∩ X_i⁻¹ = ∅`; in Lean this is one injectivity hypothesis on the underlying letters.
+15. **Lemma 2.3 of 2509** is formalized for rules multiplying on the left and on the right (two theorems). Different
+    rules must use different letters of `X_i ⊆ Y_i ∪ Y_i⁻¹` with `X_i ∩ X_i⁻¹ = ∅`; in Lean this is one injectivity
+    hypothesis on the underlying letters.
+16. **Lemma 2.4 of 2509, hypotheses.** The paper takes `X_ℓ`, `X_r ⊆ Y_i` disjoint copies of one set `X` in
+    correspondence with the rules. Lean asks only what the proof uses: each rule multiplies on the left by one signed
+    letter and on the right by one signed letter, different rules use different letters on each side, and no letter
+    is used on both sides. This covers the paper's hypotheses.
+17. **Lemma 2.4(a) of 2509, index.** The paper writes `0 ≤ j ≤ t − 1` in "if `‖u_{j-1}‖ < ‖u_j‖` then
+    `‖u_j‖ < ‖u_{j+1}‖`"; `u_{-1}` is not defined, so Lean takes `1 ≤ j ≤ t − 1`.
+18. **Lemma 2.5 of 2509, "different letters".** Read as in Lemma 2.3: different letters of `Y`, so that no rule uses
+    the inverse of another rule's letter. Without this the statement fails: two rules with letters `a` and `a⁻¹` give
+    the reduced history `θθ'` and the words `u, a u a⁻¹, u`. The hypothesis is only on `α_{i+1,θ}` (base
+    `Q_iQ_i⁻¹`) or `ω_{i,θ}` (base `Q_i⁻¹Q_i`); the other words of the rule are trimmed away on this base.
+19. **Lemma 2.1 of 2509, what is claimed.** The paper claims: the same language and Θ-equivalent time functions, and
+    `|α_{θ,i}|_a, |ω_{θ,i}|_a ≤ 1`; it notes that its source gives `‖b‖ + ‖a‖ ≤ 1` for every part `q_i → b q_i' a`.
+    Lean proves both bounds (the second is 2010 Lemma 3.1 (3); 2010 Lemma 3.1 (1), one-letter parts, holds for every
+    rule of 2509 by definition), and more precisely `TM'(n) = K · TM_S(n)` for a constant `K > 0`. The new machine has
+    the same parts, tape alphabet, domains (so the same locked sectors: `stepRule_locks_iff`), input sectors, and start
+    and end letters, and it is cyclic iff `S` is. The paper claims nothing about the groups `M(S)`, `G(S)` of the two
+    machines, and nothing about them is proved here; the later sections of 2509 work with the groups of the normalized
+    machine. Lemma 2.1 says nothing about the `Q_N Q_0`-sector either.
+20. **Cyclic permutations (2509 §2.1).** The paper states both claims without proof. For `B ≡ x v₁ y v₂ x` with `y` the
+    `k`-th letter (`1 ≤ k ≤ s − 1`), Lean takes `W' = Word.rot W hs x' k`: `W` read around the circle obtained by
+    gluing its first and last state letters. These have the same base letter but may be different state letters; the
+    glued letter `x'` is `q_s^{ε_s}` if the sector after `q_0` is not a turn and `q_0^{ε_0}` otherwise
+    (`exists_cycAdmissible`; when both ends are turns, `q_0 = q_s` because the base is revolving). In a computation with
+    at least one rule all words have `q_0 = q_s`, and the rotation commutes with the rules (`Comp.rot`). No hypothesis
+    is added; the faulty base is read as in §5.9 (item 7).
+21. **Admissible words are reduced.** The paper's admissible words are reduced words. With the Lean definitions (tape
+    words stored as elements of `F(Y)`, types (2), (3) of sectors needing `w ≠ 1`) this is a theorem:
+    `toWord_toFreeGroup` says the reduced form of `Word.toFreeGroup W` is `Word.spell W`, the word as written, and
+    `norm_toFreeGroup` says its length is `|W| = |W|_q + |W|_a`.
 
 ## Not formalized yet
 
-* Lemma 2.1 of 2509 (normal form `|α|, |ω| ≤ 1`), Lemmas 2.4, 2.5, the right-hand half of Lemma 2.3.
-* Cyclic permutations of faulty bases (2509 §2.1).
-* The statement that `Word.toFreeGroup` of an admissible word is reduced as written (the paper's words are reduced words).
+* The groups of the normalized machine of Lemma 2.1 compared with those of `S` (the paper claims nothing here).
+* Normalizations used later in 2509 that are not part of Lemma 2.1, e.g. making every rule lock the `Q_N Q_0`-sector
+  of a cyclic machine (§5.9, §7).
+* The primitive machines of 2509 §2.3 (`LR(Y)`, `LR_k(Y)`, Lemmas 2.6–2.8): these are specific machines, not general
+  lemmas.
 * Bands, trapezia, and diagrams (2509 §7.2–7.3).
