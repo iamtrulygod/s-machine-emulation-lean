@@ -3,14 +3,14 @@ Copyright (c) 2026 iamtrulygod. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: iamtrulygod
 -/
-import SMachineEmulation.SGraph.SStarDeg0
+import SMachineEmulation.SGraph.SStarComp
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.SetTheory.Cardinal.NatCard
 import Mathlib.Basic.Finite.Sum
 import Mathlib.Basic.Finite.Sigma
 
 /-!
-# Expansions (CW23, Section 8: Definitions 8.1, 8.2, Lemma 8.3)
+# Expansions (CW23, Section 8: Definitions 8.1–8.6, Lemmas 8.3, 8.5, 8.9, Proposition 8.7)
 
 The expansion of an S-graph `G` of positive degree replaces every edge `e` of positive degree,
 labelled by `act_e = (inst_e, op_e, μ^ext_e)`, by a copy of the S-graph of the expanded operation
@@ -32,6 +32,11 @@ degree `0` are kept. The result is an S-graph of degree `0`.
   degree, the states of `op_e^exp` other than its starting and finishing states);
   `SStar.Expand.π`: the pasting map `π_e`.
 * `SStar.Expand.graph`: the S-graph `G^exp = EXP^{n+1}_G(G)` of degree `0`.
+* `SStar.Expand.expOp`: the expanded operation `op^exp` of degree `0` (Definition 8.4);
+  `SStar.Expand.expObj`: the expanded object `Obj^exp` of degree `0` (Definition 8.6).
+* `SStar.ExpOps.succ`, `SStar.ExpOps.next`: the expanded operations of the objects available at
+  degree `n + 1` from those at degree `n` (Proposition 8.7).
+* `HW.Ren.pull`, `HW.Ren.paste`: the words `μ_e⁻¹(w(I_e))` and `μ_e(v) ⊔ w(I' − I_e)`.
 
 ## Main results
 
@@ -50,9 +55,15 @@ degree `0` are kept. The result is an S-graph of degree `0`.
 * `Expand.tapes_exp`: the tapes of `op^exp` (Definition 8.4): `I^ext`, `I^val` are tapes of
   `H^exp_op` and `I^int_{op^exp} = I^int_op ⊔ I^inv_op`.
 * `Expand.IntRen.nonempty`: internal tape renaming maps exist when `ι` is infinite.
+* `Graph.exists_regions`: condition (O) and connectedness give, for each tape, a set of states
+  containing `s` and `f` that every edge leaving it either guards with `[i = 1]` or stays in
+  without mentioning `i`; `Graph.CondO.first`, `Graph.IsFPath.append` are used for it.
+* `Expand.condO_exp`: condition (O) for `op^exp` (the rest of Lemma 8.5).
+* `Expand.lemma_8_9_1`: Lemma 8.9 (1), computations of `op_e^exp` give computations of `G^exp`
+  between pasted words; `Expand.lemma_8_9_2`: Lemma 8.9 (2), computations of `G^exp` along
+  expanded edges of `e` with expanded inner states come from computations of `op_e^exp`.
 
-Not here: condition (O) for `op^exp` (the rest of Lemma 8.5, which needs generic reductions),
-Definition 8.6, Proposition 8.7, Example 8.8 and the rest of Section 8.
+Not here: Example 8.8 (Figure 8), Theorem 8.10 and Section 9.
 
 ## Differences from the paper
 
@@ -71,6 +82,15 @@ Definition 8.6, Proposition 8.7, Example 8.8 and the rest of Section 8.
 * The states of `G^exp` are indexed through an enumeration `Graph.pe` of the edges of positive
   degree, because the states of an S-graph form a type in `Type` while the edges live in a higher
   universe.
+* Condition (O) for `op^exp` (Lemma 8.5) is proved through `Graph.exists_regions` (regions of
+  states reachable from `s` or `f` without mentioning a tape) instead of generic reductions.
+* `expOp`, `expObj`, `ExpOps.succ` take the internal tape renaming maps as arguments and assume,
+  for every edge of positive degree, `op_e^s ≠ op_e^f` or that the edge is a loop (see above).
+  Proposition 8.7 is stated one degree at a time: `ExpOps.next` builds the expanded operations
+  at degree `n + 1` from those at degree `n`.
+* Lemma 8.9 (2) concludes the steps of `op_e^exp` between the words read through `μ_e` as
+  relations `LIO`; they lie in `GL` once the first word does (an extra hypothesis: the alphabets
+  of external and value tapes of `op_e` may be smaller than those of `G`).
 -/
 
 namespace SMachineEmulation
@@ -905,6 +925,740 @@ theorem IntRen.nonempty [Infinite ι] (X : ExpOps O d) {S : Type} (G : Graph O d
   · intro k k' j hj j' hj' h
     have h' : (f ⟨k, j, hj⟩ : ι) = f ⟨k', j', hj'⟩ := by simpa [hj, hj'] using h
     exact (hf k j hj k' j' hj' h').1
+
+end Expand
+
+end SStar
+namespace HW
+
+namespace Ren
+
+variable {ι α : Type u} {H H' : HW ι α} {r : Ren H H'}
+
+theorem mentions_act_φ (a : SGAction H.toSG) {j : ι} (hj : j ∈ H.I) :
+    SStar.Act0.Mentions (r.act a) (r.φ j) ↔ SStar.Act0.Mentions a j := by
+  constructor
+  · rintro ⟨_, hm⟩
+    refine ⟨hj, ?_⟩
+    simpa only [SGAction.Mentions, act_tl a hj, act_tr a hj, act_g a hj] using hm
+  · rintro ⟨_, hm⟩
+    refine ⟨r.mem j hj, ?_⟩
+    simpa only [SGAction.Mentions, act_tl a hj, act_tr a hj, act_g a hj] using hm
+
+theorem guardOne_act_φ (a : SGAction H.toSG) {j : ι} (hj : j ∈ H.I) :
+    SStar.Act0.GuardOne (r.act a) (r.φ j) ↔ SStar.Act0.GuardOne a j := by
+  constructor
+  · rintro ⟨_, hg⟩
+    exact ⟨hj, by rwa [act_g a hj] at hg⟩
+  · rintro ⟨_, hg⟩
+    exact ⟨r.mem j hj, by rwa [act_g a hj]⟩
+
+/-- a renamed action mentions only renamed tapes -/
+theorem mentions_act {a : SGAction H.toSG} {i : ι} (h : SStar.Act0.Mentions (r.act a) i) :
+    ∃ j ∈ H.I, r.φ j = i ∧ SStar.Act0.Mentions a j := by
+  by_cases hex : ∃ j ∈ H.I, r.φ j = i
+  · obtain ⟨j, hj, rfl⟩ := hex
+    exact ⟨j, hj, rfl, (mentions_act_φ a hj).1 h⟩
+  · obtain ⟨hi, hm⟩ := h
+    have h1 : (r.act a).tl ⟨i, hi⟩ = 1 := r.lift_of_not _ _ hex
+    have h2 : (r.act a).tr ⟨i, hi⟩ = 1 := r.lift_of_not _ _ hex
+    have h3 : (r.act a).g ⟨i, hi⟩ = none := r.lift_of_not _ _ hex
+    simp [SGAction.Mentions, h1, h2, h3] at hm
+
+end Ren
+
+end HW
+
+namespace SStar
+
+variable {ι α : Type u}
+
+/-- the concatenation of two finite sequences -/
+def fcat {β : Type*} {N₁ N₂ : ℕ} (u : Fin N₁ → β) (v : Fin N₂ → β) : Fin (N₁ + N₂) → β :=
+  fun j => if h : (j : ℕ) < N₁ then u ⟨j, h⟩ else v ⟨j - N₁, by have := j.isLt; omega⟩
+
+theorem fcat_lt {β : Type*} {N₁ N₂ : ℕ} {u : Fin N₁ → β} {v : Fin N₂ → β}
+    {j : Fin (N₁ + N₂)} (h : (j : ℕ) < N₁) : fcat u v j = u ⟨j, h⟩ := dite_eq_left h
+
+theorem fcat_ge {β : Type*} {N₁ N₂ : ℕ} {u : Fin N₁ → β} {v : Fin N₂ → β}
+    {j : Fin (N₁ + N₂)} (h : ¬ (j : ℕ) < N₁) :
+    fcat u v j = v ⟨j - N₁, by have := j.isLt; omega⟩ := dite_eq_right h
+
+namespace Graph
+
+variable {O : Type v} {d : O → Iface ι α} {T : Type} (G' : Graph O d T)
+
+/-- the concatenation of two flattened paths -/
+theorem IsFPath.append {N₁ N₂ : ℕ} {es₁ : Fin N₁ → FEdge O d G'.H T}
+    {es₂ : Fin N₂ → FEdge O d G'.H T} {a b c : T} (h₁ : G'.IsFPath es₁ a b)
+    (h₂ : G'.IsFPath es₂ b c) : G'.IsFPath (fcat es₁ es₂) a c := by
+  obtain ⟨st₁, h10, h1N, hes₁⟩ := h₁
+  obtain ⟨st₂, h20, h2N, hes₂⟩ := h₂
+  obtain ⟨st, hlo, hhi⟩ : ∃ st : Fin (N₁ + N₂ + 1) → T,
+      (∀ (j : Fin (N₁ + N₂ + 1)) (h : (j : ℕ) ≤ N₁), st j = st₁ ⟨j, by omega⟩) ∧
+      ∀ (j : Fin (N₁ + N₂ + 1)) (h : ¬ (j : ℕ) ≤ N₁),
+        st j = st₂ ⟨j - N₁, by have := j.isLt; omega⟩ :=
+    ⟨fun j => if h : (j : ℕ) ≤ N₁ then st₁ ⟨j, by omega⟩
+      else st₂ ⟨j - N₁, by have := j.isLt; omega⟩, fun _ h => dite_eq_left h,
+      fun _ h => dite_eq_right h⟩
+  have hjn : ∀ j : Fin (N₁ + N₂ + 1), (j : ℕ) = N₁ → st j = st₂ 0 := by
+    intro j hj
+    rw [hlo j hj.le, h20, ← h1N]
+    exact congrArg st₁ (Fin.ext (by simp [hj]))
+  refine ⟨st, ?_, ?_, fun j => ?_⟩
+  · rw [hlo 0 (by simp), ← h10]
+    exact congrArg st₁ (Fin.ext (by simp))
+  · by_cases h : ((Fin.last (N₁ + N₂) : Fin (N₁ + N₂ + 1)) : ℕ) ≤ N₁
+    · have hN₂ : N₂ = 0 := by simp only [Fin.val_last] at h; omega
+      subst hN₂
+      exact (hjn (Fin.last (N₁ + 0)) (by simp)).trans h2N
+    · rw [hhi _ h, ← h2N]
+      exact congrArg st₂ (Fin.ext (by simp))
+  · have hj := j.isLt
+    by_cases h : (j : ℕ) < N₁
+    · obtain ⟨hv, ht, hh⟩ := hes₁ ⟨j, h⟩
+      refine ⟨by rw [fcat_lt h]; exact hv, ?_, ?_⟩
+      · rw [fcat_lt h, ht, hlo j.castSucc (by rw [Fin.val_castSucc]; omega)]
+        exact congrArg st₁ (Fin.ext (by simp))
+      · rw [fcat_lt h, hh, hlo j.succ (by rw [Fin.val_succ]; omega)]
+        exact congrArg st₁ (Fin.ext (by simp))
+    · obtain ⟨hv, ht, hh⟩ := hes₂ ⟨j - N₁, by omega⟩
+      refine ⟨by rw [fcat_ge h]; exact hv, ?_, ?_⟩
+      · rw [fcat_ge h, ht]
+        by_cases h' : (j : ℕ) = N₁
+        · rw [hjn j.castSucc (by rw [Fin.val_castSucc]; exact h')]
+          exact congrArg st₂ (Fin.ext (by simp only [Fin.val_castSucc, Fin.val_zero]; omega))
+        · rw [hhi j.castSucc (by rw [Fin.val_castSucc]; omega)]
+          exact congrArg st₂ (Fin.ext (by simp))
+      · rw [fcat_ge h, hh, hhi j.succ (by rw [Fin.val_succ]; omega)]
+        exact congrArg st₂ (Fin.ext (by simp only [Fin.val_succ]; omega))
+
+/-- a single item is a flattened path -/
+theorem isFPath_single {x : FEdge O d G'.H T} (hx : G'.FValid x) :
+    G'.IsFPath (fun _ : Fin 1 => x) x.tail x.head := by
+  refine ⟨fun j => if (j : ℕ) = 0 then x.tail else x.head, rfl, rfl, fun j => ?_⟩
+  obtain ⟨_ | n, hn⟩ := j
+  · exact ⟨hx, rfl, rfl⟩
+  · exact absurd hn (by omega)
+
+/-- Condition (O) for the first item that mentions an internal tape: it carries an action of
+degree `0` with the guard `[i = 1]`. -/
+theorem CondO.first {internal : ι → Prop} {s f : T} (hO : G'.CondO internal s f) {N : ℕ}
+    {es : Fin N → FEdge O d G'.H T} {s₁ s₂ : T} (h₁ : s₁ = s ∨ s₁ = f) (h₂ : s₂ = s ∨ s₂ = f)
+    (hp : G'.IsFPath es s₁ s₂) {i : ι} (hi : internal i) (p : Fin N) (hm : (es p).Mentions i)
+    (hfirst : ∀ j, j < p → ¬ (es j).Mentions i) :
+    ∃ a, (es p).e.lab = .inl a ∧ Act0.GuardOne a i := by
+  obtain ⟨l₁, l₂, -, ⟨a, ha, hg⟩, -, hout⟩ := hO es h₁ h₂ hp i hi ⟨p, hm⟩
+  have hl₁ : (es l₁).Mentions i := by
+    simp only [FEdge.Mentions, ha, Label.Mentions]
+    exact Act0.mentions_of_guardOne a hg
+  have e : l₁ = p := by
+    rcases lt_trichotomy l₁ p with h | h | h
+    · exact (hfirst l₁ h hl₁).elim
+    · exact h
+    · exact (hout p (.inl h) hm).elim
+  subst e
+  exact ⟨a, ha, hg⟩
+
+/-- **Regions from condition (O).** In a connected S-graph with condition (O), the states joined
+to `s` or `f` by a flattened path that does not mention `i` satisfy the hypotheses of
+`Graph.condO_of_regions`. -/
+theorem exists_regions {internal : ι → Prop} {s f : T} (hc : G'.Connected)
+    (hO : G'.CondO internal s f) :
+    ∃ R : ι → Set T, (∀ i, s ∈ R i) ∧ (∀ i, f ∈ R i) ∧ ∀ i, internal i →
+      ∀ x : FEdge O d G'.H T, G'.FValid x → x.tail ∈ R i →
+        (∃ a, x.e.lab = .inl a ∧ Act0.GuardOne a i) ∨ (x.head ∈ R i ∧ ¬ x.Mentions i) := by
+  refine ⟨fun i => {t | ∃ s₀, (s₀ = s ∨ s₀ = f) ∧ ∃ N, ∃ es : Fin N → FEdge O d G'.H T,
+      G'.IsFPath es s₀ t ∧ ∀ j, ¬ (es j).Mentions i},
+    fun i => ⟨s, .inl rfl, 0, Fin.elim0, ⟨fun _ => s, rfl, rfl, fun j => j.elim0⟩,
+      fun j => j.elim0⟩,
+    fun i => ⟨f, .inr rfl, 0, Fin.elim0, ⟨fun _ => f, rfl, rfl, fun j => j.elim0⟩,
+      fun j => j.elim0⟩, ?_⟩
+  rintro i hi x hx ⟨s₀, hs₀, N, es, hp, hnm⟩
+  have hp' := IsFPath.append G' hp (isFPath_single G' hx)
+  by_cases hm : x.Mentions i
+  · left
+    obtain ⟨N₂, es₂, hq⟩ := hc x.head s
+    have hfull := IsFPath.append G' hp' hq
+    have hN : N < N + 1 + N₂ := by omega
+    have e1 : fcat (fcat es (fun _ : Fin 1 => x)) es₂ ⟨N, hN⟩ = x := by
+      rw [fcat_lt, fcat_ge] <;> simp
+    have e2 : ∀ j' : Fin (N + 1 + N₂), j' < ⟨N, hN⟩ →
+        ∃ j'', fcat (fcat es (fun _ : Fin 1 => x)) es₂ j' = es j'' := by
+      intro j' hj'
+      have hj'' : (j' : ℕ) < N := hj'
+      refine ⟨⟨j', hj''⟩, ?_⟩
+      rw [fcat_lt, fcat_lt]
+      omega
+    obtain ⟨a, ha, hg⟩ := CondO.first G' hO hs₀ (.inl rfl) hfull hi ⟨N, hN⟩ (by rw [e1]; exact hm)
+      (fun j' hj' => by obtain ⟨j'', e⟩ := e2 j' hj'; rw [e]; exact hnm j'')
+    rw [e1] at ha
+    exact ⟨a, ha, hg⟩
+  · exact .inr ⟨⟨s₀, hs₀, N + 1, _, hp', fun j => by
+      have hj := j.isLt
+      by_cases h : (j : ℕ) < N
+      · rw [fcat_lt h]; exact hnm _
+      · rw [fcat_ge h]; exact hm⟩, hm⟩
+
+end Graph
+
+end SStar
+namespace SStar
+
+namespace Expand
+
+variable {ι α : Type u} {O : Type v} {d : O → Iface ι α} {X : ExpOps O d} {S : Type}
+  {G : Graph O d S} (R : IntRen X G)
+
+/-- items of flattened paths of `G^exp` are edges -/
+theorem fValid_graph
+    {x : FEdge PEmpty.{u + 2} (PEmpty.elim : PEmpty.{u + 2} → Iface ι α) (graph R).H (St X G)}
+    (hx : (graph R).FValid x) : x.rev = false ∧ x.e ∈ (graph R).E := by
+  refine ⟨?_, hx.1⟩
+  cases h : x.rev
+  · rfl
+  · obtain ⟨a, -⟩ := hx.2 h
+    exact a.inst.obj.elim
+
+/-- an edge of positive degree mentions the renamed external and value tapes -/
+theorem peA_mentions_renφ {k : Fin G.nPE} {j : ι}
+    (hj : j ∈ (xop X G k).ext ∨ j ∈ (xop X G k).val) : (G.peA k).Mentions (renφ R k j) := by
+  rcases hj with hj | hj
+  · rw [renφ_ext R hj]
+    rw [xop_ext] at hj
+    exact .inr (Set.mem_image_of_mem _ hj)
+  · rw [renφ_val R hj]
+    rw [xop_val] at hj
+    exact .inl (Set.mem_image_of_mem _ hj)
+
+/-- the region criterion of `Graph.condO_of_regions` for an edge of `G^exp` -/
+theorem fedge_crit {e : Edge0 (hw R) (St X G)} {a : SGAction (hw R).toSG} (hl : e.lab = .inl a)
+    {Z : Set (St X G)} {i : ι} (h : Act0.GuardOne a i ∨ (e.head ∈ Z ∧ ¬ Act0.Mentions a i)) :
+    (∃ a', (⟨e, false⟩ : FEdge PEmpty.{u + 2} (PEmpty.elim : PEmpty.{u + 2} → Iface ι α)
+        (graph R).H (St X G)).e.lab = .inl a' ∧ Act0.GuardOne a' i) ∨
+      ((⟨e, false⟩ : FEdge PEmpty.{u + 2} (PEmpty.elim : PEmpty.{u + 2} → Iface ι α)
+        (graph R).H (St X G)).head ∈ Z ∧
+      ¬ (⟨e, false⟩ : FEdge PEmpty.{u + 2} (PEmpty.elim : PEmpty.{u + 2} → Iface ι α)
+        (graph R).H (St X G)).Mentions i) := by
+  rcases h with h | ⟨h1, h2⟩
+  · exact .inl ⟨a, hl, h⟩
+  · refine .inr ⟨h1, ?_⟩
+    simp only [FEdge.Mentions, hl, Label.Mentions]
+    exact h2
+
+/-- the regions of `G^exp` for condition (O), from regions `Rop` of `G` and `Rk` of the expanded
+operations: a proper state `t` is in the region of `i` if `t ∈ Rop i` (when `i ∈ I_G`); an
+expanded state `q` of `e` is in it if the tail of `e` is in `Rop i` (when `i ∈ I_G`) and `q` is in
+the region of `j` whenever `i = μ^int_e(j)` -/
+def reg (Rop : ι → Set S) (Rk : ∀ k, ι → Set (xop X G k).S) (i : ι) : Set (St X G) :=
+  {z | Sum.elim (fun t => i ∈ G.H.I → t ∈ Rop i)
+    (fun y => (i ∈ G.H.I → G.peT y.1 ∈ Rop i) ∧
+      ∀ j ∈ Iint X G y.1, R.μ y.1 j = i → y.2.1 ∈ Rk y.1 j) z}
+
+variable {R}
+
+theorem π_mem_reg_of_mem {Rop : ι → Set S} {Rk : ∀ k, ι → Set (xop X G k).S} {i : ι}
+    (hi : i ∈ G.H.I) {k : Fin G.nPE} (hT : G.peT k ∈ Rop i) (hH : G.peH k ∈ Rop i)
+    (q : (xop X G k).S) : π k q ∈ reg R Rop Rk i := by
+  by_cases hs : q = (xop X G k).s
+  · rw [π, dite_eq_left hs]
+    exact fun _ => hT
+  by_cases hf : q = (xop X G k).f
+  · rw [π, dite_eq_right hs, dite_eq_left hf]
+    exact fun _ => hH
+  rw [π_of_ne hs hf]
+  exact ⟨fun _ => hT, fun j hj e => (R.not_mem k j hj (e ▸ hi)).elim⟩
+
+theorem π_mem_reg_of_not {Rop : ι → Set S} {Rk : ∀ k, ι → Set (xop X G k).S} {i : ι}
+    (hi : i ∉ G.H.I) {k : Fin G.nPE} {q : (xop X G k).S}
+    (hq : ∀ j ∈ Iint X G k, R.μ k j = i → q ≠ (xop X G k).s → q ≠ (xop X G k).f → q ∈ Rk k j) :
+    π k q ∈ reg R Rop Rk i := by
+  by_cases hs : q = (xop X G k).s
+  · rw [π, dite_eq_left hs]
+    exact fun h => (hi h).elim
+  by_cases hf : q = (xop X G k).f
+  · rw [π, dite_eq_right hs, dite_eq_left hf]
+    exact fun h => (hi h).elim
+  rw [π_of_ne hs hf]
+  exact ⟨fun h => (hi h).elim, fun j hj e => hq j hj e hs hf⟩
+
+variable (R) in
+theorem expEdge_lab {k : Fin G.nPE} {x₀ : Edge0 (xop X G k).G.H (xop X G k).S}
+    {b : SGAction (xop X G k).G.H.toSG} (hb : x₀.lab = .inl b) :
+    (expEdge R k x₀).lab = .inl ((ren R k).act b) := by
+  show Sum.inl ((ren R k).act (lab0 x₀.lab)) = _
+  rw [hb]
+  rfl
+
+end Expand
+
+end SStar
+namespace SStar
+
+namespace Expand
+
+variable {ι α : Type u} {O : Type v} {d : O → Iface ι α} {X : ExpOps O d}
+
+/-- **Condition (O) for `op^exp`** (CW23, Lemma 8.5): `G^exp_op` satisfies condition (O) for its
+internal tapes (the internal tapes of `op` and the invisible tapes) and the states `op^s`,
+`op^f`. -/
+theorem condO_exp (op : Op O d) (R : IntRen X op.G) :
+    (graph R).CondO (fun i => i ∈ (graph R).H.I ∧ i ∉ op.ext ∧ i ∉ op.val)
+      (.inl op.s) (.inl op.f) := by
+  classical
+  obtain ⟨Rop, hRs, hRf, hR⟩ := op.G.exists_regions op.connected op.condO
+  choose Rk hRks hRkf hRk using fun k : Fin op.G.nPE =>
+    (xop X op.G k).G.exists_regions (xop X op.G k).connected (xop X op.G k).condO
+  refine (graph R).condO_of_regions (reg R Rop Rk) (fun i _ _ => hRs i) (fun i _ _ => hRf i) ?_
+  rintro i ⟨hiI, hie, hiv⟩ ⟨e, rev⟩ hx hxt
+  obtain ⟨hrev, hxE⟩ := fValid_graph R hx
+  subst hrev
+  have hxt' : e.tail ∈ reg R Rop Rk i := hxt
+  rcases (mem_E_iff R).1 hxE with ⟨t, h, c, hc, rfl⟩ | ⟨k, x₀, hx₀, rfl⟩
+  · -- a proper edge
+    refine fedge_crit R rfl ?_
+    by_cases hiG : i ∈ op.G.H.I
+    · have ht : t ∈ Rop i := hxt' hiG
+      rcases hR i ⟨hiG, hie, hiv⟩ ⟨⟨t, h, .inl c⟩, false⟩
+          ⟨hc, fun h => absurd h Bool.false_ne_true⟩ ht with ⟨a, ha, hg⟩ | ⟨hh, hnm⟩
+      · have hca : c = a := Sum.inl.inj ha
+        subst hca
+        exact .inl ((HW.Ren.guardOne_act_φ (r := liftR R) c hiG).2 hg)
+      · exact .inr ⟨fun _ => hh, fun hm => hnm ((HW.Ren.mentions_act_φ (r := liftR R) c hiG).1 hm)⟩
+    · refine .inr ⟨fun h' => (hiG h').elim, fun hm => ?_⟩
+      obtain ⟨j, hj, ej, -⟩ := HW.Ren.mentions_act hm
+      have ej' : j = i := ej
+      exact hiG (ej' ▸ hj)
+  · -- an expanded edge of the `k`-th edge of positive degree
+    obtain ⟨b, hb⟩ := Graph.lab_inl_of_degree_zero (xop X op.G k).G x₀
+    refine fedge_crit R (expEdge_lab R hb) ?_
+    have hxt'' : π k x₀.tail ∈ reg R Rop Rk i := hxt'
+    by_cases hiG : i ∈ op.G.H.I
+    · have hint : i ∈ op.G.H.I ∧ i ∉ op.ext ∧ i ∉ op.val := ⟨hiG, hie, hiv⟩
+      have back : op.G.peH k ∈ Rop i → op.G.peT k ∈ Rop i := fun hH => by
+        rcases hR i hint ⟨⟨op.G.peT k, op.G.peH k, .inr (op.G.peA k)⟩, true⟩
+            ⟨op.G.pe_mem k, fun _ => ⟨_, rfl⟩⟩ hH with ⟨a, ha, -⟩ | ⟨hh, -⟩
+        · cases ha
+        · exact hh
+      have hT : op.G.peT k ∈ Rop i := by
+        by_cases hs : x₀.tail = (xop X op.G k).s
+        · rw [hs, π_s] at hxt''
+          exact hxt'' hiG
+        by_cases hf : x₀.tail = (xop X op.G k).f
+        · rw [π, dite_eq_right hs, dite_eq_left hf] at hxt''
+          exact back (hxt'' hiG)
+        · rw [π_of_ne hs hf] at hxt''
+          exact hxt''.1 hiG
+      rcases hR i hint ⟨⟨op.G.peT k, op.G.peH k, .inr (op.G.peA k)⟩, false⟩
+          ⟨op.G.pe_mem k, fun h => absurd h Bool.false_ne_true⟩ hT with ⟨a, ha, -⟩ | ⟨hH, hnm⟩
+      · cases ha
+      · refine .inr ⟨π_mem_reg_of_mem hiG hT hH _, fun hm => hnm ?_⟩
+        obtain ⟨j, hj, ej, -⟩ := HW.Ren.mentions_act hm
+        have ej' : renφ R k j = i := ej
+        rcases tape_cases X op.G hj with h' | h' | h'
+        · rw [← ej']
+          exact peA_mentions_renφ R (.inl h')
+        · rw [← ej']
+          exact peA_mentions_renφ R (.inr h')
+        · exact (R.not_mem k j h' (((renφ_int R h').symm.trans ej') ▸ hiG)).elim
+    · obtain ⟨k₀, j₀, hj₀, rfl⟩ : ∃ k₀, ∃ j₀ ∈ Iint X op.G k₀, R.μ k₀ j₀ = i :=
+        ((mem_hw_I R).1 hiI).resolve_left hiG
+      by_cases hk : k = k₀
+      · subst hk
+        have ht : x₀.tail ∈ Rk k j₀ := by
+          by_cases hs : x₀.tail = (xop X op.G k).s
+          · rw [hs]
+            exact hRks k j₀
+          by_cases hf : x₀.tail = (xop X op.G k).f
+          · rw [hf]
+            exact hRkf k j₀
+          rw [π_of_ne hs hf] at hxt''
+          exact hxt''.2 j₀ hj₀ rfl
+        rcases hRk k j₀ hj₀ ⟨x₀, false⟩ ⟨hx₀, fun h => absurd h Bool.false_ne_true⟩ ht with
+          ⟨a, ha, hg⟩ | ⟨hh, hnm⟩
+        · have hab : b = a := Sum.inl.inj (hb.symm.trans ha)
+          subst hab
+          rw [← renφ_int R hj₀]
+          exact .inl ((HW.Ren.guardOne_act_φ (r := ren R k) b hj₀.1).2 hg)
+        · refine .inr ⟨π_mem_reg_of_not hiG fun j hj ej _ _ => ?_, fun hm => hnm ?_⟩
+          · have hjj : j = j₀ := R.injOn k hj hj₀ ej
+            subst hjj
+            exact hh
+          · have hm' : Act0.Mentions b j₀ := (HW.Ren.mentions_act_φ (r := ren R k) b hj₀.1).1
+              (by show Act0.Mentions _ (renφ R k j₀); rw [renφ_int R hj₀]; exact hm)
+            simp only [FEdge.Mentions, hb, Label.Mentions]
+            exact hm'
+      · refine .inr ⟨π_mem_reg_of_not hiG fun j hj ej _ _ =>
+          (hk (R.disj k k₀ j hj j₀ hj₀ ej)).elim, fun hm => ?_⟩
+        obtain ⟨j, hj, ej, -⟩ := HW.Ren.mentions_act hm
+        have ej' : renφ R k j = R.μ k₀ j₀ := ej
+        rcases tape_cases X op.G hj with h' | h' | h'
+        · exact hiG (ej' ▸ (renφ_vis R (.inl h')).1)
+        · exact hiG (ej' ▸ (renφ_vis R (.inr h')).1)
+        · exact hk (R.disj k k₀ j h' j₀ hj₀ ((renφ_int R h').symm.trans ej'))
+
+/-- **The expanded operation** `op^exp = EXP^{n+1}_OP(op)` (CW23, Definition 8.4; it is an
+operation of degree `0` by Lemma 8.5): the expansion of `G_op` with the external and value tapes,
+the starting and finishing states and the immutable tapes of `op`. -/
+noncomputable def expOp (op : Op O d) (R : IntRen X op.G)
+    (hsf : ∀ k, (xop X op.G k).s ≠ (xop X op.G k).f ∨ op.G.peT k = op.G.peH k) : Op0 ι α where
+  S := St X op.G
+  G := graph R
+  ext := op.ext
+  val := op.val
+  ext_sub := (tapes_exp op R).1
+  val_sub := (tapes_exp op R).2.1
+  disjoint := op.disjoint
+  s := .inl op.s
+  f := .inl op.f
+  connected := connected R op.connected hsf
+  condO := condO_exp op R
+  inst_val _ hx := hx.elim
+  imm := op.imm
+  imm_sub := op.imm_sub
+
+/-- **The expanded object** `EXP^{n+1}_OBJ(Obj)` (CW23, Definition 8.6): the value tapes of `Obj`
+and the expanded operations; an object of degree `0` by Lemma 8.5. -/
+noncomputable def expObj (Y : Obj O d) (R : ∀ m, IntRen X (Y.op m).G)
+    (hsf : ∀ m k, (xop X (Y.op m).G k).s ≠ (xop X (Y.op m).G k).f ∨
+      (Y.op m).G.peT k = (Y.op m).G.peH k) : Obj0 ι α where
+  val := Y.val
+  INST := ∅
+  k := Y.k
+  k_pos := Y.k_pos
+  op m := expOp (Y.op m) (R m) (hsf m)
+  INST_eq _ := rfl
+  val_eq m := Y.val_eq m
+  A_eq j j' i hi := by
+    have hj : i ∈ (Y.op j).G.H.I := (Y.op j).val_sub (by rw [Y.val_eq j]; exact hi)
+    have hj' : i ∈ (Y.op j').G.H.I := (Y.op j').val_sub (by rw [Y.val_eq j']; exact hi)
+    exact (hw_A_of_mem (R j) hj).trans ((Y.A_eq j j' i hi).trans (hw_A_of_mem (R j') hj').symm)
+
+end Expand
+
+/-- **Proposition 8.7** (CW23), one degree up: from the expanded operations `X` of the objects of
+degree at most `n`, the expanded operations of the objects of degree at most `n + 1` (the old
+objects keep their expansions; a new object `Obj` gets the operations of `EXP^{n+1}_OBJ(Obj)`),
+given internal tape renaming maps and the pasting condition. -/
+noncomputable def ExpOps.succ {O : Type v} {d : O → Iface ι α} (X : ExpOps O d)
+    (R : ∀ (Y : Obj O d) (m : Fin Y.k), Expand.IntRen X (Y.op m).G)
+    (hsf : ∀ (Y : Obj O d) (m : Fin Y.k) k,
+      (Expand.xop X (Y.op m).G k).s ≠ (Expand.xop X (Y.op m).G k).f ∨
+        (Y.op m).G.peT k = (Y.op m).G.peH k) :
+    ExpOps (O ⊕ Obj O d) (Sum.elim d Obj.iface) where
+  op
+    | .inl o, m => X.op o m
+    | .inr Y, m => Expand.expOp (Y.op m) (R Y m) (hsf Y m)
+  ext_eq
+    | .inl o, m => X.ext_eq o m
+    | .inr _, _ => rfl
+  val_eq
+    | .inl o, m => X.val_eq o m
+    | .inr Y, m => Y.val_eq m
+  hw_le
+    | .inl o, m => X.hw_le o m
+    | .inr Y, m => Expand.hw_le (R Y m)
+  A_eq
+    | .inl o, m => X.A_eq o m
+    | .inr Y, m => fun _ hj => Expand.hw_A_of_mem (R Y m) hj
+  ext_sub
+    | .inl o, m => X.ext_sub o m
+    | .inr Y, m => (Y.op m).ext_sub
+  val_sub
+    | .inl o, m => X.val_sub o m
+    | .inr Y, m => by
+      have h := (Y.op m).val_sub
+      rw [Y.val_eq m] at h
+      exact h
+
+/-- Proposition 8.7 on the levels `Avail`: expanded operations of `OBJ'_n` give expanded operations
+of `OBJ'_{n+1}`. -/
+noncomputable def ExpOps.next {n : ℕ} (X : ExpOps (OBJ ι α n) (Avail ι α n).2)
+    (R : ∀ (Y : Obj (OBJ ι α n) (Avail ι α n).2) (m : Fin Y.k), Expand.IntRen X (Y.op m).G)
+    (hsf : ∀ (Y : Obj (OBJ ι α n) (Avail ι α n).2) (m : Fin Y.k) k,
+      (Expand.xop X (Y.op m).G k).s ≠ (Expand.xop X (Y.op m).G k).f ∨
+        (Y.op m).G.peT k = (Y.op m).G.peH k) :
+    ExpOps (OBJ ι α (n + 1)) (Avail ι α (n + 1)).2 :=
+  X.succ R hsf
+
+end SStar
+namespace HW
+
+namespace Ren
+
+variable {ι α : Type u} {H H' : HW ι α} (r : Ren H H')
+
+/-- the word over `H` read off a word over `H'` through `φ` (`μ_e⁻¹(w(I_e))`) -/
+def pull (w : H'.I → FreeGroup α) : H.I → FreeGroup α := fun j => w ⟨r.φ j, r.mem j j.2⟩
+
+/-- the word over `H'` that is `v` on the renamed tapes and `w` elsewhere
+(`μ_e(v) ⊔ w(I' − I_e)`) -/
+noncomputable def paste (w : H'.I → FreeGroup α) (v : H.I → FreeGroup α) : H'.I → FreeGroup α :=
+  fun i => r.lift v (w i) i
+
+variable {r}
+
+theorem pull_paste (w : H'.I → FreeGroup α) (v : H.I → FreeGroup α) : r.pull (r.paste w v) = v :=
+  funext fun j => r.lift_apply v _ j.2
+
+theorem paste_of_not (w : H'.I → FreeGroup α) (v : H.I → FreeGroup α) {i : H'.I}
+    (h : ¬ ∃ j ∈ H.I, r.φ j = i) : r.paste w v i = w i := r.lift_of_not _ _ h
+
+theorem paste_mem_L {w : H'.I → FreeGroup α} {v : H.I → FreeGroup α} (hw : w ∈ H'.toSG.L)
+    (hv : v ∈ H.toSG.L) : r.paste w v ∈ H'.toSG.L := by
+  intro ⟨i, hi⟩
+  by_cases hex : ∃ j ∈ H.I, r.φ j = i
+  · obtain ⟨j, hj, rfl⟩ := hex
+    show r.lift v _ (r.φ j) ∈ _
+    rw [r.lift_apply v _ hj]
+    exact wordsOver_mono (Finset.coe_subset.2 (r.A_sub j hj)) (hv ⟨j, hj⟩)
+  · show r.lift v _ i ∈ _
+    rw [r.lift_of_not v _ hex]
+    exact hw ⟨i, hi⟩
+
+theorem act_accepts {a : SGAction H.toSG} {w : H'.I → FreeGroup α} :
+    (r.act a).Accepts w ↔ a.Accepts (r.pull w) := by
+  constructor
+  · intro h j u hu
+    exact h ⟨r.φ j, r.mem j j.2⟩ u (by rw [act_g a j.2]; exact hu)
+  · intro h i u hu
+    by_cases hex : ∃ j ∈ H.I, r.φ j = i
+    · obtain ⟨j, hj, hji⟩ := hex
+      have hi : (⟨r.φ j, r.mem j hj⟩ : H'.I) = i := Subtype.ext hji
+      subst hi
+      exact h ⟨j, hj⟩ u (by rw [← act_g a hj]; exact hu)
+    · have hg : (r.act a).g i = none := r.lift_of_not _ _ hex
+      rw [hg] at hu
+      cases hu
+
+theorem act_trans_φ (a : SGAction H.toSG) (w : H'.I → FreeGroup α) {j : ι} (hj : j ∈ H.I) :
+    (r.act a).trans w ⟨r.φ j, r.mem j hj⟩ = a.trans (r.pull w) ⟨j, hj⟩ := by
+  simp only [SGAction.trans, act_tl a hj, act_tr a hj, pull]
+
+theorem act_trans_of_not (a : SGAction H.toSG) (w : H'.I → FreeGroup α) {i : ι}
+    (h : ¬ ∃ j ∈ H.I, r.φ j = i) (hi : i ∈ H'.I) : (r.act a).trans w ⟨i, hi⟩ = w ⟨i, hi⟩ := by
+  have h1 : (r.act a).tl ⟨i, hi⟩ = 1 := r.lift_of_not _ _ h
+  have h2 : (r.act a).tr ⟨i, hi⟩ = 1 := r.lift_of_not _ _ h
+  simp only [SGAction.trans, h1, h2, one_mul, mul_one]
+
+theorem pull_act_trans (a : SGAction H.toSG) (w : H'.I → FreeGroup α) :
+    r.pull ((r.act a).trans w) = a.trans (r.pull w) :=
+  funext fun j => act_trans_φ a w j.2
+
+theorem act_trans_paste (a : SGAction H.toSG) (w : H'.I → FreeGroup α) (v : H.I → FreeGroup α) :
+    (r.act a).trans (r.paste w v) = r.paste w (a.trans v) := by
+  funext ⟨i, hi⟩
+  by_cases hex : ∃ j ∈ H.I, r.φ j = i
+  · obtain ⟨j, hj, rfl⟩ := hex
+    rw [act_trans_φ a _ hj, pull_paste]
+    exact (r.lift_apply (a.trans v) _ hj).symm
+  · rw [act_trans_of_not a _ hex hi]
+    exact (r.lift_of_not _ _ hex).trans (r.lift_of_not _ _ hex).symm
+
+theorem act_accepts_paste {a : SGAction H.toSG} {w : H'.I → FreeGroup α}
+    {v : H.I → FreeGroup α} : (r.act a).Accepts (r.paste w v) ↔ a.Accepts v := by
+  rw [act_accepts, pull_paste]
+
+theorem act_inv_accepts_paste {a : SGAction H.toSG} {w : H'.I → FreeGroup α}
+    {v : H.I → FreeGroup α} : (r.act a).inv.Accepts (r.paste w v) ↔ a.inv.Accepts v := by
+  rw [act_inv, act_accepts, pull_paste]
+
+theorem act_inv_trans_paste (a : SGAction H.toSG) (w : H'.I → FreeGroup α)
+    (v : H.I → FreeGroup α) : (r.act a).inv.trans (r.paste w v) = r.paste w (a.inv.trans v) := by
+  rw [act_inv, act_trans_paste]
+
+theorem act_inv_accepts {a : SGAction H.toSG} {w : H'.I → FreeGroup α} :
+    (r.act a).inv.Accepts w ↔ a.inv.Accepts (r.pull w) := by
+  rw [act_inv, act_accepts]
+
+theorem pull_act_inv_trans (a : SGAction H.toSG) (w : H'.I → FreeGroup α) :
+    r.pull ((r.act a).inv.trans w) = a.inv.trans (r.pull w) := by
+  rw [act_inv, pull_act_trans]
+
+theorem act_inv_trans_of_not (a : SGAction H.toSG) (w : H'.I → FreeGroup α) {i : ι}
+    (h : ¬ ∃ j ∈ H.I, r.φ j = i) (hi : i ∈ H'.I) :
+    (r.act a).inv.trans w ⟨i, hi⟩ = w ⟨i, hi⟩ := by
+  rw [act_inv, act_trans_of_not _ _ h hi]
+
+end Ren
+
+end HW
+
+namespace SStar
+
+namespace Expand
+
+variable {ι α : Type u} {O : Type v} {d : O → Iface ι α} {X : ExpOps O d} {S : Type}
+  {G : Graph O d S} (R : IntRen X G)
+
+theorem expEdge_pick (k : Fin G.nPE) (x₀ : Edge0 (xop X G k).G.H (xop X G k).S) (p : Bool) :
+    (expEdge R k x₀).pick p = π k (x₀.pick p) := by
+  cases p <;> rfl
+
+/-- **Lemma 8.9 (1)** (CW23), one step: a step of `op_e^exp` along an edge labelled `b`, from `v₁`
+to `v₂`, gives the step of `G^exp` along the pasted edge from `μ_e(v₁) ⊔ w` to `μ_e(v₂) ⊔ w`, for
+every word `w` -/
+theorem lemma_8_9_1_step {k : Fin G.nPE} {b : SGAction (xop X G k).G.H.toSG} {p q : Bool}
+    {v₁ v₂ : (xop X G k).G.W} (h : (xop X G k).G.LIO0 b p q v₁ v₂) (w : (hw R).I → FreeGroup α) :
+    (graph R).LIO0 ((ren R k).act b) p q ((ren R k).paste w v₁) ((ren R k).paste w v₂) := by
+  cases p <;> cases q <;> simp only [Graph.LIO0] at h ⊢
+  · rw [h]
+  · refine ⟨HW.Ren.act_accepts_paste.2 h.1, ?_⟩
+    rw [h.2]
+    exact (HW.Ren.act_trans_paste b w v₁).symm
+  · refine ⟨HW.Ren.act_inv_accepts_paste.2 h.1, ?_⟩
+    rw [h.2]
+    exact (HW.Ren.act_inv_trans_paste b w v₁).symm
+  · rw [h]
+
+/-- **Lemma 8.9 (1)** (CW23): a computation of `op_e^exp` from `(v, t)` to `(v', t')` gives a
+computation of `G^exp` from `(μ_e(v) ⊔ w, π_e(t))` to `(μ_e(v') ⊔ w, π_e(t'))`, for every word
+`w ∈ L_{H^exp}` -/
+theorem lemma_8_9_1 {k : Fin G.nPE} {c c' : (xop X G k).G.W × (xop X G k).S}
+    (h : Relation.ReflTransGen ((xop X G k).G.GStep (σ0 ι α)) c c') {w : (hw R).I → FreeGroup α}
+    (hw : w ∈ (hw R).toSG.L) :
+    Relation.ReflTransGen ((graph R).GStep (σ0 ι α))
+      ((ren R k).paste w c.1, π k c.2) ((ren R k).paste w c'.1, π k c'.2) := by
+  induction h with
+  | refl => exact .refl
+  | @tail y₁ y₂ _ hst ih =>
+    refine ih.tail ?_
+    obtain ⟨x₀, hx₀, p, q, hp, hq, hg₁, hg₂, hl⟩ := hst
+    obtain ⟨b, hb⟩ := Graph.lab_inl_of_degree_zero (xop X G k).G x₀
+    have hl' : (xop X G k).G.LIO0 b p q y₁.1 y₂.1 := by
+      have := hl
+      simp only [Graph.LIO, hb] at this
+      exact this
+    refine ⟨expEdge R k x₀, (mem_E_iff R).2 (.inr ⟨k, x₀, hx₀, rfl⟩), p, q,
+      (congrArg (π k) hp).trans (expEdge_pick R k x₀ p).symm,
+      (congrArg (π k) hq).trans (expEdge_pick R k x₀ q).symm,
+      ⟨HW.Ren.paste_mem_L hw hg₁.1, fun x _ => x.obj.elim⟩,
+      ⟨HW.Ren.paste_mem_L hw hg₂.1, fun x _ => x.obj.elim⟩, ?_⟩
+    rw [expEdge_lab R hb]
+    exact lemma_8_9_1_step R hl' w
+
+end Expand
+
+end SStar
+namespace SStar
+
+namespace Expand
+
+variable {ι α : Type u} {O : Type v} {d : O → Iface ι α} {X : ExpOps O d} {S : Type}
+  {G : Graph O d S} (R : IntRen X G)
+
+/-- **Lemma 8.9 (2)** (CW23), one step: a step of `G^exp` along the pasted edge labelled
+`μ_e(b)` gives the step of `op_e^exp` along the edge labelled `b` between the words read through
+`μ_e` -/
+theorem lemma_8_9_2_step {k : Fin G.nPE} {b : SGAction (xop X G k).G.H.toSG} {p q : Bool}
+    {w₁ w₂ : (hw R).I → FreeGroup α}
+    (h : (graph R).LIO0 ((ren R k).act b) p q w₁ w₂) :
+    (xop X G k).G.LIO0 b p q ((ren R k).pull w₁) ((ren R k).pull w₂) := by
+  cases p <;> cases q <;> simp only [Graph.LIO0] at h ⊢
+  · rw [h]
+  · exact ⟨HW.Ren.act_accepts.1 h.1, (congrArg _ h.2).trans (HW.Ren.pull_act_trans b w₁)⟩
+  · exact ⟨HW.Ren.act_inv_accepts.1 h.1,
+      (congrArg _ h.2).trans (HW.Ren.pull_act_inv_trans b w₁)⟩
+  · rw [h]
+
+/-- a step of `G^exp` along a pasted edge does not change the tapes off `I_e` -/
+theorem lemma_8_9_2_off {k : Fin G.nPE} {b : SGAction (xop X G k).G.H.toSG} {p q : Bool}
+    {w₁ w₂ : (hw R).I → FreeGroup α}
+    (h : (graph R).LIO0 ((ren R k).act b) p q w₁ w₂) {i : (hw R).I}
+    (hi : ¬ ∃ j ∈ (xop X G k).G.H.I, renφ R k j = i) : w₂ i = w₁ i := by
+  cases p <;> cases q <;> simp only [Graph.LIO0] at h
+  · rw [h]
+  · exact (congrFun h.2 i).trans (HW.Ren.act_trans_of_not b w₁ hi i.2)
+  · exact (congrFun h.2 i).trans (HW.Ren.act_inv_trans_of_not b w₁ hi i.2)
+  · rw [h]
+
+/-- **Lemma 8.9 (2)** (CW23): a computation of `G^exp` through the configurations `cs`, along
+expanded edges `es` of the `k`-th edge `e` of positive degree (each step along the generic edge
+`(p, q, es j)`), whose inner states are expanded states, comes from a computation of `op_e^exp`:
+there are states `qs` with `π_e(qs j)` the state of `cs j` and edges `xs` of `op_e^exp` with
+`es j = π_e(ζ_e(xs j))`, such that the words read through `μ_e` follow the edges `xs`; the words
+off `I_e` do not change, and if the first word read through `μ_e` lies in `L_{H_op}`, all do. -/
+theorem lemma_8_9_2 (k : Fin G.nPE) {m : ℕ} (hm : 0 < m)
+    (cs : Fin (m + 1) → ((hw R).I → FreeGroup α) × St X G)
+    (es : Fin m → Edge0 (hw R) (St X G))
+    (hes : ∀ j, es j ∈ expE R k ∧ ∃ p q : Bool, (cs j.castSucc).2 = (es j).pick p ∧
+      (cs j.succ).2 = (es j).pick q ∧
+      (graph R).LIO (σ0 ι α) (es j).lab p q (cs j.castSucc).1 (cs j.succ).1)
+    (hin : ∀ j : Fin (m + 1), j ≠ 0 → j ≠ Fin.last m → ∀ t, (cs j).2 ≠ .inl t) :
+    ∃ (qs : Fin (m + 1) → (xop X G k).S) (xs : Fin m → Edge0 (xop X G k).G.H (xop X G k).S),
+      (∀ j, π k (qs j) = (cs j).2) ∧
+      (∀ j, xs j ∈ (xop X G k).G.E ∧ es j = expEdge R k (xs j) ∧ ∃ p q : Bool,
+        qs j.castSucc = (xs j).pick p ∧ qs j.succ = (xs j).pick q ∧
+        (xop X G k).G.LIO (σ0 ι α) (xs j).lab p q ((ren R k).pull (cs j.castSucc).1)
+          ((ren R k).pull (cs j.succ).1)) ∧
+      (∀ j (i : (hw R).I), (¬ ∃ j' ∈ (xop X G k).G.H.I, renφ R k j' = i) →
+        (cs j).1 i = (cs 0).1 i) ∧
+      ((ren R k).pull (cs 0).1 ∈ (xop X G k).G.H.toSG.L →
+        ∀ j, (ren R k).pull (cs j).1 ∈ (xop X G k).G.GL (σ0 ι α)) := by
+  have hex : ∀ j, ∃ x ∈ (xop X G k).G.E, expEdge R k x = es j := fun j => (hes j).1
+  choose xs hxs hxe using hex
+  choose ps qs' hp hq hl using fun j => (hes j).2
+  have hlab : ∀ j, ∃ b, (xs j).lab = .inl b ∧ (es j).lab = .inl ((ren R k).act b) := by
+    intro j
+    obtain ⟨b, hb⟩ := Graph.lab_inl_of_degree_zero (xop X G k).G (xs j)
+    exact ⟨b, hb, by rw [← hxe j]; exact expEdge_lab R hb⟩
+  have hl0 : ∀ j, ∃ b, (xs j).lab = .inl b ∧ (graph R).LIO0 ((ren R k).act b) (ps j) (qs' j)
+      (cs j.castSucc).1 (cs j.succ).1 := by
+    intro j
+    obtain ⟨b, hb, he⟩ := hlab j
+    have := hl j
+    rw [he] at this
+    exact ⟨b, hb, this⟩
+  have h0 : (⟨0, hm⟩ : Fin m).castSucc = 0 := Fin.ext rfl
+  obtain ⟨qs, hq0, hqs⟩ : ∃ qs : Fin (m + 1) → (xop X G k).S,
+      qs 0 = (xs ⟨0, hm⟩).pick (ps ⟨0, hm⟩) ∧ ∀ j, qs j.succ = (xs j).pick (qs' j) :=
+    ⟨Fin.cases _ fun j => (xs j).pick (qs' j), rfl, fun _ => rfl⟩
+  have hπ : ∀ j, π k (qs j) = (cs j).2 := by
+    intro j
+    induction j using Fin.cases with
+    | zero =>
+      rw [hq0, ← expEdge_pick, hxe, ← hp, h0]
+    | succ j => rw [hqs, ← expEdge_pick, hxe, ← hq]
+  have htail : ∀ j, qs j.castSucc = (xs j).pick (ps j) := by
+    intro j
+    by_cases hj : (j : ℕ) = 0
+    · obtain rfl : j = ⟨0, hm⟩ := Fin.ext hj
+      rw [h0, hq0]
+    · have hni : ∀ t, (cs j.castSucc).2 ≠ .inl t := hin _
+        (fun h => hj (by simpa using congrArg Fin.val h))
+        (fun h => by have := congrArg Fin.val h; simp at this; omega)
+      have hsf : ¬ (qs j.castSucc = (xop X G k).s ∨ qs j.castSucc = (xop X G k).f) := by
+        rw [← π_eq_inl_iff, hπ]
+        rintro ⟨t, ht⟩
+        exact hni t ht
+      push Not at hsf
+      refine π_injOn hsf.1 hsf.2 ?_
+      rw [hπ, ← expEdge_pick, hxe, hp]
+  have hoff : ∀ j (i : (hw R).I), (¬ ∃ j' ∈ (xop X G k).G.H.I, renφ R k j' = i) →
+      (cs j).1 i = (cs 0).1 i := by
+    intro j i hi
+    induction j using Fin.induction with
+    | zero => rfl
+    | succ j ih =>
+      obtain ⟨b, -, h⟩ := hl0 j
+      exact (lemma_8_9_2_off R h hi).trans ih
+  refine ⟨qs, xs, hπ, fun j => ⟨hxs j, (hxe j).symm, ps j, qs' j, htail j, hqs j, ?_⟩, hoff, ?_⟩
+  · obtain ⟨b, hb, h⟩ := hl0 j
+    rw [hb]
+    exact lemma_8_9_2_step R h
+  · intro h j
+    rw [Graph.GL_zero]
+    induction j using Fin.induction with
+    | zero => exact h
+    | succ j ih =>
+      obtain ⟨b, -, hs⟩ := hl0 j
+      have hs' := lemma_8_9_2_step R hs
+      cases hp' : ps j <;> cases hq' : qs' j <;> rw [hp', hq'] at hs' <;>
+        simp only [Graph.LIO0] at hs'
+      · rw [← hs']; exact ih
+      · rw [hs'.2]; exact SGAction.trans_mem _ ih
+      · rw [hs'.2]; exact SGAction.trans_mem _ ih
+      · rw [← hs']; exact ih
 
 end Expand
 
