@@ -57,6 +57,13 @@ are in the namespace `SMachineEmulation`. Files are under `SMachineEmulation/SMa
 | rules with `‖α_{i,θ}‖, ‖ω_{i,θ}‖ ≤ 1` | 2509 Lemma 2.1; 2010 Lemma 3.1 | `SMachine.IsNormalized` (Normalize) | also `‖ω_{i,θ}‖ + ‖α_{i+1,θ}‖ ≤ 1` (2010 Lemma 3.1 (3)) |
 | splitting each rule into `K` steps | proof of Lemma 2.1 here | `Schedule`, `Schedule.machine`, `Schedule.recMachine`, `Schedule.canonical` (Normalize) | new state letters `Q ⊕ (R × Fin K × Fin (N+1))`, the same parts, tape alphabet, domains, input sectors, start and end letters |
 | cyclic permutation of a base; an admissible word read around a circle | 2509 §2.1 | `Hardware.cycPerm`, `Word.rot`, `Hardware.CycAdmissible` (CyclicPerm) | `cycPerm B k` is `B_k ⋯ B_s B_1 ⋯ B_k`; `Word.rot W hs x k` glues the positions `0` and `s` of `W`, puts the state letter `x` there, and starts reading at position `k` |
+| primitive machines `LR(Y)`, `RL(Y)`, `LR_k(Y)`, `RL_k(Y)` | 2509 §2.3; 2010 §4.3 | `Primitive.prim`, `Primitive.LR`, `Primitive.RL`, `Primitive.LRk`, `Primitive.RLk` (Primitive) | one machine `prim Y lr m` with phases `0, …, m` (the paper's subscripts `1, …, m + 1`); phase `i` moves `P` left iff `movesLeft lr i`, alternately, starting left iff `lr`; `LR = prim Y true 1`, `RL = prim Y false 1`, `LRk k = prim Y true (2k − 1)`, `RLk k = prim Y false (2k − 1)`; `LRk_one : LRk Y 1 = LR Y`; items 22–24 |
+| their hardware | 2509 §2.3 | `Primitive.hw` | state letters `Fin 3 × Fin (m + 1)` (part `Q, P, R`, phase); tape alphabet `Y ⊕ Y` with `Y₁` (`QP`-sector, sector 1) `= Sum.inl`, `Y₂` (`PR`-sector, sector 2) `= Sum.inr`; not cyclic |
+| rules `τ_i(y)`, connecting rules `ζ_i` (`ζ`, `ξ`, `ζ_{2i−1}`, `ζ_{2i}`) | 2509 §2.3 | `Primitive.tau`, `Primitive.zeta`; labels `Primitive.Lbl`; `Primitive.srcSec` | `τ_i(y)`: `p_i → y₁⁻¹ p_i y₂` if phase `i` moves left, `p_i → y₁ p_i y₂⁻¹` otherwise; `ζ_i` changes phase `i` to `i + 1` and locks sector `srcSec lr i`, the one emptied in phase `i` |
+| start and end letters | 2509 §2.3 | `Primitive.startL`, `Primitive.stopL` | phase `0` and phase `m` |
+| the words `q_i a p_i b r_i`, `q_i a p_i b p_i⁻¹ c q_i⁻¹`, `r_i⁻¹ a p_i⁻¹ b p_i c r_i` | 2509 §2.3 | `Primitive.cfg` (Primitive), `Primitive.wQ`, `Primitive.wR` (PrimitiveTurn) | |
+| projection of a configuration (delete state letters, identify `Y₁`, `Y₂` with `Y`) | 2509 §2.3 | `Primitive.pr`, `Primitive.prS` (PrimitiveStd) | no rule changes it: `prS_runS` |
+| the standard computation for `u` and its history | 2509 Lemma 2.6(3), Lemma 2.8 | `Primitive.good`, `Primitive.done`, `Primitive.seg`, `Primitive.hist` (PrimitiveStd) | `good i u`: the copy of `u` in the sector that phase `i` empties; `done i u`: in the sector it fills; `hist u 0`: in each phase `u` (phases moving right) or `u` read from right to left (phases moving left), then the connecting rule |
 
 ## Lemmas
 
@@ -82,6 +89,19 @@ are in the namespace `SMachineEmulation`. Files are under `SMachineEmulation/SMa
 | finitely many input configurations of a-length `≤ n`; `TM_S(W) ≤ TM_S(n)`; `TM_S(W)` is the length of an accepting computation | 2509 §2.1 | `RecSMachine.finite_inputConfigs`, `time_le_TM`, `Accepts.exists_comp_time` (Time) |
 | `W·θ = θ₀⁻¹ W θ₀` in `M(S)` for a θ-admissible configuration, if `θ` locks the `Q_N Q_0`-sector | used in 2509 §7.3 | `SMachine.conj_apply_pos`, `SMachine.conj_apply`, `SMachine.Comp.conj` (Group) |
 | accepted configuration is trivial in `G(S)`, `G_Ω(S)` when `Y_{s+1} = ∅` | 2509 Lemma 8.2; 2010 Lemma 7.2 | `RecSMachine.lemma_8_2`, `RecSMachine.lemma_8_2_Ω`, `RecSMachine.mk_eq_one_of_accepts` (Group) |
+| primitive machines, standard base: if `|W_{i−1}|_a < |W_i|_a` then `|W_i|_a < |W_{i+1}|_a` | 2509 Lemma 2.6(1); 2010 Lemma 4.13 | `Primitive.lemma_2_6_1` (PrimitiveLR); on triples `Primitive.lenS_lt_of_lt` (PrimitiveStd); every primitive machine |
+| `|W_i|_a ≤ max(|W_0|_a, |W_t|_a)` | 2509 Lemma 2.6(2) | `Primitive.lemma_2_6_2` (PrimitiveLR); `Primitive.lenS_le_max` (PrimitiveStd); every primitive machine |
+| `LR(Y)`: from `q₁ u p₁ r₁` to `q₂ v p₂ r₂`: `u = v`, `|W_i|_a = ‖u‖ = ℓ`, `t = 2ℓ + 1`, `W_ℓ → W_{ℓ+1}` locks the `QP`-sector, history the copy of `ū ζ u` | 2509 Lemma 2.6(3) | `Primitive.LR.lemma_2_6_3` (PrimitiveLR) |
+| the same for `RL(Y)`: from `q p u r` to `q p v r`, `PR`-sector locked, history the copy of `u ξ ū` | 2509 §2.3 (analogue of Lemma 2.6(3)) | `Primitive.RL.lemma_2_6_3` (PrimitiveLR) |
+| same phase at both ends and one sector unchanged ⇒ the computation is empty | 2509 Lemma 2.6(4) | `Primitive.lemma_2_6_4` (PrimitiveLR); `Primitive.eq_nil_of_phase_eq` (PrimitiveStd); every primitive machine |
+| one sector of `W_0` empty ⇒ `|W_i|_a ≥ |W_0|_a` (projection argument) | 2509 Lemma 2.6(5) | `Primitive.lemma_2_6_5` (PrimitiveLR); `Primitive.lenS_le_of_empty` (PrimitiveStd); every primitive machine |
+| for every `u` there is a computation as in Lemma 2.6(3) | 2509 §2.3, remark after Lemma 2.6 | `Primitive.LR.exists_comp`, `Primitive.RL.exists_comp` (PrimitiveLR); reduced |
+| `LR_k(Y)`, `k ≥ 1`: from `q₁ u p₁ r₁` to `q_{2k} v p_{2k} r_{2k}`: `u = v`, `|W_i|_a = ℓ`, `t = 2ℓk + 2k − 1` | 2509 Lemma 2.8 | `Primitive.LRk.lemma_2_8` (PrimitiveLR); also: the history is `hist u 0` |
+| the same for `RL_k(Y)` | 2509 §2.3 (analogue of Lemma 2.8) | `Primitive.RLk.lemma_2_8` (PrimitiveLR) |
+| for every `u` there is a computation as in Lemma 2.8 | 2509 §2.3, remark after Lemma 2.8 | `Primitive.LRk.exists_comp`, `Primitive.RLk.exists_comp` (PrimitiveLR) |
+| any number of phases: uniqueness and existence of the standard computation | generalizes 2509 Lemmas 2.6(3), 2.8 | `Primitive.standard_comp`, `Primitive.exists_standard_comp` (PrimitiveStd) |
+| bases `QPP⁻¹Q⁻¹`, `R⁻¹P⁻¹PR`: `|W_0|_a ≤ ⋯ ≤ |W_t|_a` | 2509 Lemma 2.7 (first claim); 2010 Lemma 4.14 | `Primitive.lemma_2_7`, `Primitive.lemma_2_7_mono_Q`, `Primitive.lemma_2_7_mono_R` (PrimitiveTurn); every primitive machine |
+| the state letters keep the index `j`: false as printed; corrected form | 2509 Lemma 2.7 (second claim) | `Primitive.lemma_2_7` (corrected), `Primitive.lemma_2_7_index` (under the missing hypothesis), `Primitive.LR.lemma_2_7_R`, `Primitive.RL.lemma_2_7_Q` (where the claim holds); `Primitive.lemma_2_7_index_false`, `Primitive.LR.lemma_2_7_index_false`, `Primitive.RL.lemma_2_7_index_false`, `Primitive.LRk.lemma_2_7_index_false`, `Primitive.RLk.lemma_2_7_index_false`, `Primitive.zeta_turn_comp` (where it fails); item 27 |
 
 ## Differences between the papers, and choices made
 
@@ -162,12 +182,57 @@ are in the namespace `SMachineEmulation`. Files are under `SMachineEmulation/SMa
     words stored as elements of `F(Y)`, types (2), (3) of sectors needing `w ≠ 1`) this is a theorem:
     `toWord_toFreeGroup` says the reduced form of `Word.toFreeGroup W` is `Word.spell W`, the word as written, and
     `norm_toFreeGroup` says its length is `|W| = |W|_q + |W|_a`.
+22. **Primitive machines: which letter runs.** The rule display of 2509 §2.3 names the parts so that the moving state
+    letter is `q` (`τ₁(y)` rewrites `q₁` as `y₁⁻¹ q₁ y₂` and fixes `p₁`, `r₁`; the text speaks of the `PQ`- and
+    `QR`-sectors), i.e. it reads the base as `PQR`. The same section gives the standard base as `QPR`, and Lemmas
+    2.6–2.8 use that naming (`W_0 ≡ q₁ u p₁ r₁`, the `QP`-sector, the bases `QPP⁻¹Q⁻¹` and `R⁻¹P⁻¹PR`), as does 2010
+    §4.3. The two agree after exchanging the names `P` and `Q`. Lean uses the naming of the lemmas: `P` runs between
+    `Q` and `R`.
+23. **Primitive machines: which sector a connecting rule locks.** The lock marks of the displayed connecting rules are
+    hard to place in the text. Lean takes `ζ_i` to lock the sector emptied in phase `i` (`srcSec`): the `QP`-sector
+    after a phase moving left, the `PR`-sector after a phase moving right. This is what Lemma 2.6(3) says for `ζ` (the
+    `QP`-sector is locked) and what Lemma 2.8 needs; for `LR_k(Y)` it makes `ζ_{2i−1}` lock the `QP`-sector and `ζ_{2i}`
+    the `PR`-sector.
+24. **Primitive machines: one definition.** The four machines are `prim Y lr m` for `(lr, m) = (true, 1)`, `(false, 1)`,
+    `(true, 2k − 1)`, `(false, 2k − 1)`. `RL_k(Y)` is only described as defined similarly; Lean takes the phases of
+    `LR_k(Y)` with the directions exchanged. The paper takes `k ≥ 1`; `LRk Y 0` is a one-phase machine and is excluded
+    by the hypothesis `1 ≤ k` of `LRk.lemma_2_8`. The general statements (`standard_comp`, `lemma_2_6_1`, …) hold for
+    any number of phases. Words in other phases than the start phase are allowed throughout, as in the paper.
+25. **Lemma 2.6 of 2509.** (1), (2), (4), (5) are proved for every primitive machine. (4) is proved in a stronger form:
+    same phase at both ends and the same tape word in one sector (the paper: the `PR`-sector empty at both ends) give
+    an empty computation, hence `u = v`. (5) needs no reducedness, only that `W_0` starts a computation (so that it is
+    admissible). In (3), `u, v ∈ F(Y₁)` are the copies `FreeGroup.map Sum.inl u`, `FreeGroup.map Sum.inl v` of
+    `u, v ∈ F(Y)`; `ū` is `u` read from right to left with the letters not inverted, and the history is stated as an
+    explicit list: `τ₁(y)^ε` for the letters `(y, ε)` of `ū`, then `ζ`, then `τ₂(y)^ε` for the letters of `u`; the
+    claim that the rule `W_ℓ → W_{ℓ+1}` locks the `QP`-sector is `((LR Y).rl θ).Locks 1` for `h[ℓ]? = some θ`. For
+    `RL(Y)`, `LR_k(Y)`, `RL_k(Y)` the paper only asserts that the analogues hold; `RL.lemma_2_6_3` is the analogue of
+    (3) for `RL(Y)` (start `q p u r`, `u ∈ F(Y₂)`, history `u ξ ū`, the `PR`-sector locked), and (1), (2), (4), (5) are
+    the general statements.
+26. **Lemma 2.8 of 2509.** The start and end words are printed with the notation of later sections
+    (`q₀(1) u p₁(1) q₁(1)`); they are read as `q₁ u p₁ r₁` and `q_{2k} v p_{2k} r_{2k}`, the analogue of Lemma 2.6(3).
+    Lean also gives the history (`hist u 0`). For `RL_k(Y)` the words are `q₁ p₁ u r₁` and `q_{2k} p_{2k} v r_{2k}`.
+27. **Lemma 2.7 of 2509 is false as printed.** It claims, for a reduced computation of `LR(Y)` with base `QPP⁻¹Q⁻¹`
+    (or `R⁻¹P⁻¹PR`) starting at `q_j p_j u p_j⁻¹ q_j⁻¹` (or `r_j⁻¹ p_j⁻¹ v p_j r_j`), that the `a`-lengths are
+    nondecreasing and that all state letters of `W_t` have the index `j`. The first claim holds (for every primitive
+    machine and both bases). The second fails: `ζ` locks the `QP`-sector, and on `q₁ p₁ u p₁⁻¹ q₁⁻¹` both sectors with
+    letters from `Y₁` are empty, so `ζ` applies and gives `q₂ p₂ u p₂⁻¹ q₂⁻¹`; this one-rule computation is reduced
+    (`LR.lemma_2_7_index_false`, for any nonempty `Y`; by `zeta_turn_comp` with `ζ⁻¹`, the same happens for `j = 2`). In general a connecting rule
+    applies to such a word iff it locks the outer sector of the base (`QP`, resp. `PR`) and the outer sectors are
+    empty; it cannot lock the middle sector, which is never empty. So the claim fails for `RL(Y)` with base
+    `R⁻¹P⁻¹PR`, and for `LR_k(Y)`, `RL_k(Y)` with `k ≥ 2` with both bases (`zeta_turn_comp`,
+    `lemma_2_7_index_false`). Lean proves instead (`lemma_2_7`): either all state letters of all `W_i` have the index
+    `j`, or the history is one connecting rule locking the outer sector followed by `τ`-rules, and all state letters of
+    `W_1, …, W_t` have the other index of that connecting rule. The index claim holds when no connecting rule adjacent
+    to phase `j` locks the outer sector (`lemma_2_7_index`): for `LR(Y)` with base `R⁻¹P⁻¹PR` (`LR.lemma_2_7_R`) and
+    for `RL(Y)` with base `QPP⁻¹Q⁻¹` (`RL.lemma_2_7_Q`). The corresponding statement of 2010 (Lemma 4.14)
+    claims only the monotonicity.
 
 ## Not formalized yet
 
 * The groups of the normalized machine of Lemma 2.1 compared with those of `S` (the paper claims nothing here).
 * Normalizations used later in 2509 that are not part of Lemma 2.1, e.g. making every rule lock the `Q_N Q_0`-sector
   of a cyclic machine (§5.9, §7).
-* The primitive machines of 2509 §2.3 (`LR(Y)`, `LR_k(Y)`, Lemmas 2.6–2.8): these are specific machines, not general
-  lemmas.
+* The unnumbered remark after Lemma 2.3 of 2509 (a computation of the form of Lemma 2.3 exists between any two words
+  over the letters of the rules).
+* The primitive machines as recognizing machines (`RecSMachine`), their languages and groups.
 * Bands, trapezia, and diagrams (2509 §7.2–7.3).

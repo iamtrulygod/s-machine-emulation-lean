@@ -16,6 +16,10 @@ import SMachineEmulation.SMachine.Turn
 import SMachineEmulation.SMachine.Spell
 import SMachineEmulation.SMachine.Normalize
 import SMachineEmulation.SMachine.CyclicPerm
+import SMachineEmulation.SMachine.Primitive
+import SMachineEmulation.SMachine.PrimitiveStd
+import SMachineEmulation.SMachine.PrimitiveLR
+import SMachineEmulation.SMachine.PrimitiveTurn
 
 /-!
 # Quasilinear Emulation of Turing Machines by S-machines

@@ -20,9 +20,13 @@ each side, with the same language and the time function multiplied by a constant
 on the left and on the right; Lemmas 2.4 and 2.5; admissible words are reduced as written; cyclic permutations of
 faulty bases, for admissible words and for reduced computations. Also: bases of non-cyclic machines, finiteness for the
 time function, and Lemma 8.2 of arXiv:2509.17841 (accepted configurations are trivial in G(S)).
+Section 2.3 of arXiv:2509.17841 (`Primitive*.lean`): the primitive machines LR(Y), RL(Y), LR_k(Y), RL_k(Y) as
+S-machines, Lemmas 2.6 and 2.8 with their analogues for the other machines and the existence remarks after them, and
+Lemma 2.7 for all four machines and both bases. The second claim of Lemma 2.7 (the state letters keep their index) is
+false as printed; Lean proves the corrected statement and a counterexample (`notes/DEFINITIONS.md`, item 27).
 `notes/DEFINITIONS.md` lists every definition with its source, the differences between the three papers' conventions,
-and the hypotheses read or added. Not yet: the groups of the normalized machine of Lemma 2.1, the primitive machines of
-Section 2.3, and the theorem of this paper itself.
+and the hypotheses read or added. Not yet: the groups of the normalized machine of Lemma 2.1, and the theorem of this
+paper itself.
 
 ## Plan
 
