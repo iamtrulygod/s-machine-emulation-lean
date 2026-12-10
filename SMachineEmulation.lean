@@ -32,6 +32,10 @@ import SMachineEmulation.Relation.Basic
 import SMachineEmulation.SGraph.Operation
 import SMachineEmulation.SGraph.Copy
 import SMachineEmulation.SGraph.Counter
+import SMachineEmulation.SGraph.SStar
+import SMachineEmulation.SGraph.SStarDeg0
+import SMachineEmulation.SGraph.SStarComp
+import SMachineEmulation.SGraph.Example66
 
 /-!
 # Quasilinear Emulation of Turing Machines by S-machines
