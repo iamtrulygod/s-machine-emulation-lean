@@ -22,7 +22,8 @@ in Lean or any other proof assistant (GitHub code and repository search, web sea
 
 Used by: `dehn-embedding-lean` (hypothesis (3) of Theorem 1.2 there, via Section 14 of that paper).
 
-Statements are meant to say at least what the paper proves; any narrowing is listed here.
+Only results proved in the paper (or in the published work it cites) are formalized here. Statements are meant to say at
+least what the paper proves; any narrowing is listed here.
 
 ## Build
 
