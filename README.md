@@ -36,7 +36,10 @@ the proof in Section 15 gives (`TM/Theorem11.lean`); Section 3 (S-graphs, fragme
 (relations, Lemma 4.1) and Section 5 (operations, objects, Proposition 5.3, the copy operation with Lemmas 5.5 and
 5.6, counters, `Counter0` with Lemma 5.9), Section 6 (S*-graphs, operations and objects of higher degree, Example
 6.6) and Section 7 up to Lemma 7.22 (computations of S*-graphs, values, `IO`, immutable tapes, by recursion on the
-degree) with proofs (`SGraph/`, `Relation/`). Four claims are false as printed and are proved in
+degree) with proofs (`SGraph/`, `Relation/`). Section 8 (expansions, Lemmas 8.3, 8.5, 8.9, and Theorem 8.10 with
+generic reductions and the induction over the degree) is done; Theorem 8.10 (b), (e), (g) need exact alphabets on
+renamed external tapes, with a counterexample (`notes/CW23.md`), and Example 8.8 is built over nine tapes. Section 9
+has Definitions 9.1–9.3 and Lemma 9.4. Four other claims are false as printed and are proved in
 corrected form with counterexamples: the uniqueness in Theorem 3.4(a)(ii), Theorem 3.4(b)(i) and (c) (they hold for
 S-graphs whose guarded indices have trivial right transformation, which includes every `G(S)`), and the formula for the
 rst-closure in Section 4. The S-machines of this paper and of arXiv:2509.17841 are different models; no conversion
