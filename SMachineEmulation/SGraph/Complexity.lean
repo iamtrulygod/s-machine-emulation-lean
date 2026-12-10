@@ -30,6 +30,8 @@ open FreeGroup
 
 /-! ### Growth functions (CW23, Definition 9.1) -/
 
+namespace CW
+
 /-- A *growth function* (CW23, Definition 9.1): a nondecreasing function `ℕ → [0, ∞)`. -/
 def IsGrowth (f : ℕ → ℝ) : Prop := Monotone f ∧ ∀ n, 0 ≤ f n
 
@@ -38,6 +40,10 @@ def GrowthEquiv (f g : ℕ → ℝ) : Prop := GrowthLE f g ∧ GrowthLE g f
 
 /-- `f ∼₁ g` (CW23, Definition 9.1). -/
 def GrowthEquiv₁ (f g : ℕ → ℝ) : Prop := GrowthLE₁ f g ∧ GrowthLE₁ g f
+
+end CW
+
+open CW
 
 theorem GrowthLE₁.refl (f : ℕ → ℝ) (hf : IsGrowth f) : GrowthLE₁ f f :=
   ⟨1, fun n => by

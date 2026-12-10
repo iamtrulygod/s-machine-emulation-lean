@@ -29,6 +29,9 @@ import SMachineEmulation.SGraph.Correspondence2
 import SMachineEmulation.TM.Defs
 import SMachineEmulation.TM.Theorem11
 import SMachineEmulation.Relation.Basic
+import SMachineEmulation.SGraph.Operation
+import SMachineEmulation.SGraph.Copy
+import SMachineEmulation.SGraph.Counter
 
 /-!
 # Quasilinear Emulation of Turing Machines by S-machines

@@ -32,8 +32,9 @@ Second track, the paper itself (started 10 December 2026; `notes/CW23.md`): the 
 machines of Section 13.1 with time and space (`SMachineEmulation/TM/`); the S-machines of Definition 3.1 and the
 recognizing machines and complexity of Definitions 9.1–9.2 (`SGraph/SMachine.lean`, `SGraph/Complexity.lean`); the
 statement of Theorem 1.1 as a definition `Theorem_1_1 : Prop`, with no proof, and the variant `Theorem_1_1_lin` that
-the proof in Section 15 gives (`TM/Theorem11.lean`); Section 3 (S-graphs, fragments, Theorem 3.4) and Section 4
-(relations, Lemma 4.1) with proofs (`SGraph/`, `Relation/`). Four claims are false as printed and are proved in
+the proof in Section 15 gives (`TM/Theorem11.lean`); Section 3 (S-graphs, fragments, Theorem 3.4), Section 4
+(relations, Lemma 4.1) and Section 5 (operations, objects, Proposition 5.3, the copy operation with Lemmas 5.5 and
+5.6, counters, `Counter0` with Lemma 5.9) with proofs (`SGraph/`, `Relation/`). Four claims are false as printed and are proved in
 corrected form with counterexamples: the uniqueness in Theorem 3.4(a)(ii), Theorem 3.4(b)(i) and (c) (they hold for
 S-graphs whose guarded indices have trivial right transformation, which includes every `G(S)`), and the formula for the
 rst-closure in Section 4. The S-machines of this paper and of arXiv:2509.17841 are different models; no conversion
