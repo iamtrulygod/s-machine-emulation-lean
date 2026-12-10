@@ -118,9 +118,7 @@ variable {α : Type u}
 /-! ### Recognizing S-machines (CW23, Definition 9.2) -/
 
 /-- A *recognizing S-machine* (CW23, Definition 9.2): an S-machine with an input tape `i*`, starting
-states `q^s_j` and finishing states `q^f_j`, which differ in some part. (The relation symbol between
-`q^s_j` and `q^f_j` in the condition on some part `j` is lost in the available text; it is read as
-`≠`, see `notes/CW23.md`.) -/
+states `q^s_j` and finishing states `q^f_j`, which differ in some part (`q^s_j ≠ q^f_j` for some `j`). -/
 structure RecSMachine (α : Type u) where
   /-- the hardware -/
   hw : Hardware.{u, v} α
